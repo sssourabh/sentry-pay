@@ -1,0 +1,6 @@
+@SentryPay.NoificationService_HostAddress = http://localhost:5118
+
+GET {{SentryPay.NoificationService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
