@@ -10,6 +10,8 @@
 
         public string Response { get; set; } = string.Empty;
 
+        public string Status { get; set; } = string.Empty;
+
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     }
 }

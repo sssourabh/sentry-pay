@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SentryPay.WalletService.Entities;
-using System.Reflection.Emit;
 
 namespace SentryPay.WalletService.Data
 {

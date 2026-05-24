@@ -25,6 +25,13 @@ namespace SentryPay.PaymentService.Repositories.Implementation
             await _context.PaymentIdempotencies.AddAsync(paymentIdempotency);
         }
 
+        public Task UpdateAsync(PaymentIdempotency paymentIdempotency)
+        {
+            _context.PaymentIdempotencies.Update(paymentIdempotency);
+
+            return Task.CompletedTask;
+        }
+
         public async Task SaveChangesAsync()
         {
             await _context.SaveChangesAsync();

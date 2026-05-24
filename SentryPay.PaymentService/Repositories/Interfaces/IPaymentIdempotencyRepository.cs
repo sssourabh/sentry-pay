@@ -8,6 +8,8 @@ namespace SentryPay.PaymentService.Repositories.Interfaces
 
         Task AddAsync(PaymentIdempotency paymentIdempotency);
 
+        Task UpdateAsync(PaymentIdempotency paymentIdempotency);
+
         Task SaveChangesAsync();
     }
 }
