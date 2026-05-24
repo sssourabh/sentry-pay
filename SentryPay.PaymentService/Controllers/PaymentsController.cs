@@ -1,8 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using SentryPay.PaymentService.Data;
+﻿using Microsoft.AspNetCore.Mvc;
 using SentryPay.PaymentService.DTOs;
-using SentryPay.PaymentService.Entities;
 using SentryPay.PaymentService.Services.Interfaces;
 
 namespace SentryPay.PaymentService.Controllers
@@ -13,18 +10,15 @@ namespace SentryPay.PaymentService.Controllers
     {
         private readonly IPaymentService _paymentService;
 
-        public PaymentsController(
-            IPaymentService paymentService)
+        public PaymentsController(IPaymentService paymentService)
         {
             _paymentService = paymentService;
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreatePayment(
-            CreatePaymentRequest request)
+        public async Task<IActionResult> CreatePayment(CreatePaymentRequest request)
         {
-            var payment = await _paymentService
-                .CreatePaymentAsync(request);
+            var payment = await _paymentService.CreatePaymentAsync(request);
 
             return Ok(payment);
         }
@@ -32,8 +26,7 @@ namespace SentryPay.PaymentService.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetPayment(Guid id)
         {
-            var payment = await _paymentService
-                .GetPaymentByIdAsync(id);
+            var payment = await _paymentService.GetPaymentByIdAsync(id);
 
             if (payment is null)
                 return NotFound();
@@ -44,21 +37,17 @@ namespace SentryPay.PaymentService.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllPayments()
         {
-            var payments = await _paymentService
-                .GetAllPaymentsAsync();
+            var payments = await _paymentService.GetAllPaymentsAsync();
 
             return Ok(payments);
         }
 
         [HttpPost("{id}/process")]
-        public async Task<IActionResult> ProcessPayment(Guid id)
+        public async Task<IActionResult>ProcessPayment(Guid id, [FromHeader(Name = "Idempotency-Key")] string idempotencyKey)
         {
-            await _paymentService.ProcessPaymentAsync(id);
+            var result = await _paymentService.ProcessPaymentAsync(id, idempotencyKey);
 
-            return Ok(new
-            {
-                Message = "Payment processed successfully"
-            });
+            return Ok(result);
         }
     }
 }
