@@ -11,5 +11,11 @@ namespace SentryPay.PaymentService.Data
         }
 
         public DbSet<Payment> Payments => Set<Payment>();
+        public DbSet<PaymentIdempotency> PaymentIdempotencies => Set<PaymentIdempotency>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<PaymentIdempotency>().HasIndex(x => x.IdempotencyKey).IsUnique();
+        }
     }
 }

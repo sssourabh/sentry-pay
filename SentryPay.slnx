@@ -1,10 +1,11 @@
 <Solution>
   <Folder Name="/Infrastructure/">
+    <File Path=".env" />
     <File Path="docker-compose.yml" />
   </Folder>
   <Folder Name="/Services/">
     <Project Path="SentryPay.FraudService/SentryPay.FraudService.csproj" Id="2919cfba-3815-4827-b8d8-92d9de5d3e29" />
-    <Project Path="SentryPay.NoificationService/SentryPay.NoificationService.csproj" Id="639407eb-0461-4a16-adbe-f27d589f614d" />
+    <Project Path="SentryPay.NoificationService/SentryPay.NotificationService.csproj" Id="639407eb-0461-4a16-adbe-f27d589f614d" />
     <Project Path="SentryPay.PaymentService/SentryPay.PaymentService.csproj" Id="d7885ca1-faaf-4fd8-a7c9-3e5f038cb248" />
     <Project Path="SentryPay.WalletService/SentryPay.WalletService.csproj" Id="43904c7d-2d39-4ea2-9e77-8f82de230fe3" />
   </Folder>

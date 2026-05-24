@@ -21,15 +21,12 @@ namespace SentryPay.PaymentService.Repositories.Implementation
 
         public async Task<Payment?> GetByIdAsync(Guid id)
         {
-            return await _context.Payments
-                .FirstOrDefaultAsync(x => x.Id == id);
+            return await _context.Payments.FirstOrDefaultAsync(x => x.Id == id);
         }
 
         public async Task<List<Payment>> GetAllAsync()
         {
-            return await _context.Payments
-                .OrderByDescending(x => x.CreatedAtUtc)
-                .ToListAsync();
+            return await _context.Payments.OrderByDescending(x => x.CreatedAtUtc).ToListAsync();
         }
 
         public async Task SaveChangesAsync()

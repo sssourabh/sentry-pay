@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using SentryPay.PaymentService.Clients.Interface;
 using SentryPay.PaymentService.DTOs;
 using SentryPay.PaymentService.Entities;
 using SentryPay.PaymentService.Enums;
@@ -11,24 +12,28 @@ namespace SentryPay.PaymentService.Services.Implementation
     {
         private readonly IPaymentRepository _paymentRepository;
         private readonly IValidator<CreatePaymentRequest> _validator;
+        private readonly IWalletServiceClient _walletServiceClient;
+        private readonly IPaymentIdempotencyRepository _paymentIdempotencyRepository;
 
         public PaymentService(
             IPaymentRepository paymentRepository,
-            IValidator<CreatePaymentRequest> validator)
+            IValidator<CreatePaymentRequest> validator,
+            IWalletServiceClient walletServiceClient,
+            IPaymentIdempotencyRepository paymentIdempotencyRepository)
         {
             _paymentRepository = paymentRepository;
             _validator = validator;
+            _walletServiceClient = walletServiceClient;
+            _paymentIdempotencyRepository = paymentIdempotencyRepository;
         }
 
-        public async Task<Payment> CreatePaymentAsync(
-            CreatePaymentRequest request)
+        public async Task<Payment> CreatePaymentAsync(CreatePaymentRequest request)
         {
             var validationResult = await _validator.ValidateAsync(request);
 
             if (!validationResult.IsValid)
             {
-                throw new ValidationException(
-                    validationResult.Errors);
+                throw new ValidationException(validationResult.Errors);
             }
 
             var payment = new Payment
@@ -57,13 +62,30 @@ namespace SentryPay.PaymentService.Services.Implementation
             return await _paymentRepository.GetAllAsync();
         }
 
-        public async Task ProcessPaymentAsync(Guid paymentId)
+        public async Task<string> ProcessPaymentAsync(Guid paymentId, string idempotencyKey)
         {
+            var existingRequest = await _paymentIdempotencyRepository.GetByKeyAsync(idempotencyKey);
+
+            if (existingRequest is not null)
+            {
+                return existingRequest.Response;
+            }
+
             var payment = await _paymentRepository.GetByIdAsync(paymentId);
 
             if (payment is null)
             {
                 throw new Exception("Payment not found");
+            }
+
+            if (payment.Status == PaymentStatus.Completed)
+            {
+                throw new Exception("Payment already processed");
+            }
+
+            if (payment.Status == PaymentStatus.Processing)
+            {
+                throw new Exception("Payment is already processing");
             }
 
             if (payment.Status != PaymentStatus.Pending)
@@ -75,12 +97,34 @@ namespace SentryPay.PaymentService.Services.Implementation
 
             await _paymentRepository.SaveChangesAsync();
 
-            // Simulate payment gateway processing
-            await Task.Delay(2000);
+            var debitSucceeded = await _walletServiceClient.DebitAsync(payment.UserId, payment.Amount);
+
+            if (!debitSucceeded)
+            {
+                payment.Status = PaymentStatus.Failed;
+
+                await _paymentRepository.SaveChangesAsync();
+
+                throw new Exception("Wallet debit failed");
+            }
 
             payment.Status = PaymentStatus.Completed;
 
             await _paymentRepository.SaveChangesAsync();
+
+            var idempotencyRecord = new PaymentIdempotency
+                {
+                    Id = Guid.NewGuid(),
+                    IdempotencyKey = idempotencyKey,
+                    PaymentId = payment.Id,
+                    Response = "Payment processed successfully"
+                };
+
+            await _paymentIdempotencyRepository.AddAsync(idempotencyRecord);
+
+            await _paymentIdempotencyRepository.SaveChangesAsync();
+
+            return "Payment processed successfully";
         }
     }
 }

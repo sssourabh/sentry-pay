@@ -5,13 +5,12 @@ namespace SentryPay.PaymentService.Services.Interfaces
 {
     public interface IPaymentService
     {
-        Task<Payment> CreatePaymentAsync(
-            CreatePaymentRequest request);
+        Task<Payment> CreatePaymentAsync(CreatePaymentRequest request);
 
         Task<Payment?> GetPaymentByIdAsync(Guid id);
 
         Task<List<Payment>> GetAllPaymentsAsync();
 
-        Task ProcessPaymentAsync(Guid paymentId);
+        Task<string> ProcessPaymentAsync(Guid paymentId, string idempotencyKey);
     }
 }

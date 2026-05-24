@@ -1,5 +1,9 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Polly;
+using Polly.Extensions.Http;
+using SentryPay.PaymentService.Clients.Implementation;
+using SentryPay.PaymentService.Clients.Interface;
 using SentryPay.PaymentService.Data;
 using SentryPay.PaymentService.Middleware;
 using SentryPay.PaymentService.Repositories.Implementation;
@@ -23,8 +27,15 @@ builder.Services.AddDbContext<PaymentDbContext>(options =>
 });
 
 builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+builder.Services.AddScoped<IPaymentIdempotencyRepository, PaymentIdempotencyRepository>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<IWalletServiceClient, WalletServiceClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+}).AddPolicyHandler(GetRetryPolicy());
 
 var app = builder.Build();
 
@@ -44,3 +55,11 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.MapControllers();
 
 app.Run();
+
+static IAsyncPolicy<HttpResponseMessage> GetRetryPolicy()
+{
+    return HttpPolicyExtensions.HandleTransientHttpError().WaitAndRetryAsync(3,
+            retryAttempt =>
+                TimeSpan.FromSeconds(
+                    Math.Pow(2, retryAttempt)));
+}

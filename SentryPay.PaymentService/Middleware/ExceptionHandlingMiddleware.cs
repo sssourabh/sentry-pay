@@ -5,69 +5,63 @@ using System.Text.Json;
 namespace SentryPay.PaymentService.Middleware
 {
     public class ExceptionHandlingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
-
-    public ExceptionHandlingMiddleware(
-        RequestDelegate next,
-        ILogger<ExceptionHandlingMiddleware> logger)
     {
-        _next = next;
-        _logger = logger;
-    }
+        private readonly RequestDelegate _next;
+        private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
-    public async Task InvokeAsync(HttpContext context)
-    {
-        try
+        public ExceptionHandlingMiddleware(
+            RequestDelegate next,
+            ILogger<ExceptionHandlingMiddleware> logger)
         {
-            await _next(context);
+            _next = next;
+            _logger = logger;
         }
-        catch (ValidationException ex)
+
+        public async Task InvokeAsync(HttpContext context)
         {
-            _logger.LogWarning(ex,
-                "Validation error occurred");
-
-            context.Response.StatusCode =
-                (int)HttpStatusCode.BadRequest;
-
-            context.Response.ContentType =
-                "application/json";
-
-            var response = new
+            try
             {
-                Message = "Validation failed",
-                Errors = ex.Errors.Select(x => new
+                await _next(context);
+            }
+            catch (ValidationException ex)
+            {
+                _logger.LogWarning(ex, "Validation error occurred");
+
+                context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+
+                context.Response.ContentType = "application/json";
+
+                var response = new
                 {
-                    x.PropertyName,
-                    x.ErrorMessage
-                })
-            };
+                    Message = "Validation failed",
+                    Errors = ex.Errors.Select(x => new
+                    {
+                        x.PropertyName,
+                        x.ErrorMessage
+                    })
+                };
 
-            var json = JsonSerializer.Serialize(response);
+                var json = JsonSerializer.Serialize(response);
 
-            await context.Response.WriteAsync(json);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex,
-                "Unhandled exception occurred");
-
-            context.Response.StatusCode =
-                (int)HttpStatusCode.InternalServerError;
-
-            context.Response.ContentType =
-                "application/json";
-
-            var response = new
+                await context.Response.WriteAsync(json);
+            }
+            catch (Exception ex)
             {
-                Message = "An unexpected error occurred"
-            };
+                _logger.LogError(ex,"Unhandled exception occurred");
 
-            var json = JsonSerializer.Serialize(response);
+                context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
-            await context.Response.WriteAsync(json);
+                context.Response.ContentType = "application/json";
+
+                var response = new
+                {
+                    Message = "An unexpected error occurred"
+                };
+
+                var json = JsonSerializer.Serialize(response);
+
+                await context.Response.WriteAsync(json);
+            }
         }
     }
-}
 }
