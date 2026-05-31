@@ -1,8 +1,10 @@
 ﻿using FluentValidation;
+using SentryPay.Contracts.Events;
 using SentryPay.PaymentService.Clients.Interface;
 using SentryPay.PaymentService.DTOs;
 using SentryPay.PaymentService.Entities;
 using SentryPay.PaymentService.Enums;
+using SentryPay.PaymentService.Infrastructure.Messaging.Interface;
 using SentryPay.PaymentService.Repositories.Interfaces;
 using SentryPay.PaymentService.Services.Interfaces;
 
@@ -14,17 +16,20 @@ namespace SentryPay.PaymentService.Services.Implementation
         private readonly IValidator<CreatePaymentRequest> _validator;
         private readonly IWalletServiceClient _walletServiceClient;
         private readonly IPaymentIdempotencyRepository _paymentIdempotencyRepository;
+        private readonly IKafkaProducer _kafkaProducer;
 
         public PaymentService(
             IPaymentRepository paymentRepository,
             IValidator<CreatePaymentRequest> validator,
             IWalletServiceClient walletServiceClient,
-            IPaymentIdempotencyRepository paymentIdempotencyRepository)
+            IPaymentIdempotencyRepository paymentIdempotencyRepository,
+            IKafkaProducer kafkaProducer)
         {
             _paymentRepository = paymentRepository;
             _validator = validator;
             _walletServiceClient = walletServiceClient;
             _paymentIdempotencyRepository = paymentIdempotencyRepository;
+            _kafkaProducer = kafkaProducer;
         }
 
         public async Task<Payment> CreatePaymentAsync(CreatePaymentRequest request)
@@ -136,6 +141,15 @@ namespace SentryPay.PaymentService.Services.Implementation
             payment.Status = PaymentStatus.Completed;
 
             await _paymentRepository.SaveChangesAsync();
+
+            await _kafkaProducer.ProduceAsync("payment-completed", new PaymentCompletedEvent
+                {
+                    PaymentId = payment.Id,
+                    UserId = payment.UserId,
+                    Amount = payment.Amount,
+                    Currency = payment.Currency,
+                    CreatedAtUtc = payment.CreatedAtUtc
+                });
 
             idempotencyRecord.Status = "Completed";
 
