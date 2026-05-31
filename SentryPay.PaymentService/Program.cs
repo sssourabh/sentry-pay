@@ -5,6 +5,8 @@ using Polly.Extensions.Http;
 using SentryPay.PaymentService.Clients.Implementation;
 using SentryPay.PaymentService.Clients.Interface;
 using SentryPay.PaymentService.Data;
+using SentryPay.PaymentService.Infrastructure.Messaging.Implementation;
+using SentryPay.PaymentService.Infrastructure.Messaging.Interface;
 using SentryPay.PaymentService.Middleware;
 using SentryPay.PaymentService.Repositories.Implementation;
 using SentryPay.PaymentService.Repositories.Interfaces;
@@ -29,6 +31,7 @@ builder.Services.AddDbContext<PaymentDbContext>(options =>
 builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
 builder.Services.AddScoped<IPaymentIdempotencyRepository, PaymentIdempotencyRepository>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddHttpClient();

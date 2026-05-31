@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using SentryPay.WalletService.Consumers;
 using SentryPay.WalletService.Data;
+using SentryPay.WalletService.Producers.Implementation;
+using SentryPay.WalletService.Producers.Interface;
 using SentryPay.WalletService.Repositories.Implementation;
 using SentryPay.WalletService.Repositories.Interface;
 using SentryPay.WalletService.Services.Implementation;
@@ -21,6 +24,9 @@ builder.Services.AddDbContext<WalletDbContext>(options =>
 
 builder.Services.AddScoped<IWalletRepository, WalletRepository>();
 builder.Services.AddScoped<IWalletService, WalletService>();
+
+builder.Services.AddHostedService<PaymentCompletedConsumer>();
+builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
 
 var app = builder.Build();
 
